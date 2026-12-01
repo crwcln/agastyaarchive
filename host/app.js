@@ -3,7 +3,7 @@ HOST.ready(()=>{
   const $=id=>document.getElementById(id),allNames=["dashboard","record","ideas","scripts","live"],on={ideas:HOST.features.hostIdeas!==false,scripts:HOST.features.hostScripts!==false,live:HOST.features.hostLive!==false};
   const names=allNames.filter(n=>on[n]!==false),panels=Object.fromEntries(allNames.map(name=>[name,$("workspace-"+name)]));
   const sources={dashboard:"/host/dashboard-view.html",record:"/host/record.html",ideas:"/host/ideas.html",scripts:"/host/scripts.html",live:"/host/live.html"};
-  const scripts={dashboard:["/host/dashboard.js"],record:["/host/studio.js","/host/editor.js","/host/captions.js","/host/aiedit.js","/host/record.js"],ideas:["/host/tts.js","/host/ideas.js"],scripts:["/host/tts.js","/host/scripts.js"],live:["/host/live.js"]};
+  const scripts={dashboard:["/host/dashboard.js"],record:["/host/studio.js","/host/editor.js","/host/captions.js","/host/aiedit.js","/host/record.js"],ideas:["/host/tts.js","/host/ideas.js"],scripts:["/host/tts.js","/host/script.js"],live:["/host/live.js"]};
   const loadedScripts=new Set(),pendingScripts=new Map();let active="dashboard",touchX=null;
   allNames.filter(n=>!names.includes(n)).forEach(n=>{const tab=document.querySelector('[data-view="'+n+'"]');if(tab)tab.hidden=true;if(panels[n])panels[n].hidden=true});
   $("workspaceTrack").style.width=(names.length*100)+"%";

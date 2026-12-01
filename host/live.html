@@ -14,38 +14,104 @@
 <div id="hdr"></div><div id="gate"></div>
 <main class="hmain wide" id="app" hidden>
   <div class="ptitle"><div><h1>Live studio</h1><p>Host a remote interview: guests join in a browser, you mix and record, and the chat, timer and on-screen questions stay in sync.</p></div><a class="btn" href="/host/#dashboard">← Dashboard</a></div>
+  <div class="acts"><span id="lvSetupMsg" class="mute" role="status" aria-live="polite"></span></div>
 
-  <section class="card hf sec">
-    <h2>Room</h2>
+  <section class="card hf sec" id="lvSetup">
+    <h2>Start a room</h2>
     <label for="lvTitle">Episode title</label><input id="lvTitle" maxlength="120" placeholder="e.g. Live with the history club">
-    <div class="acts"><button class="go" id="lvCreate" type="button">Start a live room</button><button id="lvEnd" type="button" disabled>End room</button><span id="lvStatus" class="mute" role="status" aria-live="polite"></span></div>
-    <div id="lvInvite" hidden><label for="lvLink">Guest invite link</label><div class="pwrow"><input id="lvLink" readonly><button id="lvCopy" type="button">Copy link</button></div><p class="fine">Share this with up to 8 guests. Guests don’t need a host password. WebRTC needs direct internet access; very restrictive networks may need a TURN server.</p></div>
+    <div class="acts"><button class="go" id="lvCreate" type="button">Start a live room</button></div>
+    <p class="fine">Guests join at a link you share. They wait in a lobby until you let them in. A microphone and WebRTC are required.</p>
   </section>
 
-  <div class="lv-grid">
-    <section class="card hf lv-panel" id="lvGuestsCard">
-      <h2>Guests &amp; recording</h2>
-      <div class="lv-onair" id="lvOnair"><i></i><span id="lvOnairText">Standby</span><b id="lvClock">00:00</b></div>
-      <div id="lvPeers" class="lv-peers"><p class="mute">No guests yet. Start a room and share the invite link.</p></div>
-      <div class="acts"><button class="go" id="lvRecord" type="button" disabled>● Start recording</button><button id="lvPause" type="button" disabled>Pause</button><button id="lvStop" type="button" disabled>Stop</button><span id="lvRecStatus" class="mute"></span></div>
-      <div class="acts"><button id="lvDownload" type="button" disabled>Download recording</button><button class="go" id="lvSend" type="button" disabled>Send to Record editor →</button></div>
-      <p class="fine">The host mic and every guest are mixed into one recording. Sound effects are recorded too. Pausing stops the timeline; it does not create separate files.</p>
-    </section>
+  <section class="card hf sec" id="lvRoom" hidden>
+    <div class="lv-top">
+      <div>
+        <h2>Room <code id="lvCode"></code></h2>
+        <p class="mute" id="lvStatus" role="status" aria-live="polite">no guests connected yet</p>
+      </div>
+      <div class="lv-link">
+        <label for="lvLink">Guest invite link</label>
+        <div class="pwrow"><input id="lvLink" readonly><button id="lvCopy" type="button">Copy link</button></div>
+      </div>
+    </div>
+    <div class="acts">
+      <button class="danger" id="lvEnd" type="button" hidden>End room</button>
+      <button id="lvMyMute" type="button">Mute my mic</button>
+      <label class="ae-check"><input type="checkbox" id="lvMonitor"> Monitor guests in headphones</label>
+    </div>
 
-    <section class="card hf lv-panel">
-      <h2>Show controls</h2>
-      <label>Sound effects <span class="mute">(heard by guests and recorded)</span></label>
-      <div class="lv-sfx"><button type="button" data-sfx="applause" disabled>Applause</button><button type="button" data-sfx="ding" disabled>Ding</button><button type="button" data-sfx="whoosh" disabled>Whoosh</button><button type="button" data-sfx="drumroll" disabled>Drumroll</button><button type="button" data-sfx="bell" disabled>Bell</button></div>
-      <label for="lvQuestion">On-screen text / question for guests</label><textarea id="lvQuestion" maxlength="500" placeholder="e.g. What year did the Silk Road peak?"></textarea>
-      <div class="acts"><button id="lvShowQuestion" type="button" disabled>Show to guests</button><button id="lvClearQuestion" type="button" disabled>Clear screen</button></div>
-      <label for="lvChat">Host chat <span class="mute">(visible to guests)</span></label><div class="pwrow"><input id="lvChat" maxlength="1000" placeholder="Say something to everyone…"><button id="lvSendChat" type="button" disabled>Send</button></div>
-      <div id="lvChatLog" class="lv-chat" role="log" aria-live="polite"></div>
-      <div class="acts"><button id="lvTimerStart" type="button" disabled>Start timer</button><button id="lvTimerPause" type="button" disabled>Pause timer</button><button id="lvTimerReset" type="button" disabled>Reset</button><b id="lvTimer" class="lv-timer">00:00</b></div>
-    </section>
-  </div>
-  <audio id="lvMonitor" hidden></audio>
+    <div class="lv-grid">
+      <div class="lv-col">
+        <section class="card hf lv-panel lv-stage">
+          <h2>Recording</h2>
+          <div class="lv-onair" id="lvOnAir"><i></i><span id="lvOnAirText">Standby</span></div>
+          <div class="lv-clock" id="lvClock">00:00</div>
+          <div class="acts">
+            <button class="go" id="lvRec" type="button" disabled>● Record</button>
+            <button id="lvPause" type="button" disabled>Pause</button>
+            <button id="lvStop" type="button" disabled>Stop</button>
+            <button id="lvMark" type="button" disabled>Mark chapter</button>
+          </div>
+          <div class="lv-timershow" id="lvTimerShow"></div>
+          <div class="acts">
+            <input id="lvTimerMin" type="number" min="1" max="180" value="5" aria-label="Timer minutes">
+            <button id="lvTimerGo" type="button">Start timer</button>
+            <button id="lvTimerPause" type="button" disabled>Pause</button>
+            <button id="lvTimerReset" type="button" disabled>Reset</button>
+            <b id="lvTimer" class="lv-timer"></b>
+          </div>
+        </section>
+
+        <section class="card hf lv-panel">
+          <h2>Guests</h2>
+          <div id="lvLobby"></div>
+          <div id="lvPeople"></div>
+        </section>
+
+        <section class="card hf lv-panel">
+          <h2>Sound effects</h2>
+          <p class="fine">Heard by guests and included in the recording.</p>
+          <div class="lv-sfxgrid" id="lvSfx"></div>
+          <div class="acts">
+            <label class="ae-file">Add a sound<input type="file" id="lvSfxFile" accept="audio/*" hidden></label>
+            <button id="lvIntro" type="button" disabled>Play intro</button>
+          </div>
+        </section>
+      </div>
+
+      <div class="lv-col">
+        <section class="card hf lv-panel">
+          <h2>On-screen questions</h2>
+          <div id="lvQList"></div>
+          <div class="acts">
+            <input id="lvQNew" maxlength="500" placeholder="Type a question…" aria-label="New question">
+            <button id="lvQAdd" type="button">Add</button>
+            <button id="lvQNext" type="button">Show next</button>
+            <button id="lvQHide" type="button">Hide</button>
+          </div>
+          <label for="lvQScript">Import questions from a script</label>
+          <select id="lvQScript"><option value="">Choose a script…</option></select>
+        </section>
+
+        <section class="card hf lv-panel">
+          <h2>Host chat</h2>
+          <p class="fine">Messages are visible to every guest.</p>
+          <div class="pwrow"><input id="lvMsg" maxlength="1000" placeholder="Say something to everyone…"><button id="lvSendMsg" type="button" disabled>Send</button></div>
+          <div id="lvLog" class="lv-log" role="log" aria-live="polite"></div>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <section class="card hf sec lv-done" id="lvDone" hidden>
+    <h2>Recording ready</h2>
+    <p class="mute" id="lvDoneInfo"></p>
+    <div class="acts">
+      <button class="go" id="lvSend" type="button">Open in Record editor →</button>
+      <button class="danger" id="lvDiscard" type="button">Discard</button>
+    </div>
+  </section>
 </main>
 <script src="/host/shell.js"></script>
-<script src="/host/live-store.js"></script>
 <script src="/host/live.js"></script>
 </body></html>

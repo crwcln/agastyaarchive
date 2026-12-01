@@ -153,8 +153,21 @@ function recPause(){
   recButtons();pushState();
 }
 function recStop(){
-  if(recState==="idle")return;acc=elapsed();const dur=acc,type=recorder.mimeType||"audio/webm";
-  recorder.onstop=()=>{finished={blob:new Blob(chunks,{type}),chapters:markers.slice(),duration:dur};$("lvDone").hidden=false;$("lvDoneInfo").textContent=clockS(dur)+" · "+(finished.blob.size/1048576).toFixed(1)+" MB"+(markers.length?" · "+markers.length+" chapter marker"+(markers.length===1?"":"s"):"")};
+  if(recState==="idle"||!recorder)return;
+  acc=elapsed();const dur=acc,type=recorder.mimeType||"audio/webm";
+  const describe=()=>{
+    if(!finished)return;
+    $("lvDone").hidden=false;
+    $("lvDoneInfo").textContent=clockS(dur)+" · "+(finished.blob.size/1048576).toFixed(1)+" MB"+(markers.length?" · "+markers.length+" chapter marker"+(markers.length===1?"":"s"):"");
+  };
+  finished={blob:new Blob(chunks,{type}),chapters:markers.slice(),duration:dur};
+  describe();
+  recorder.onstop=()=>{
+    const b=new Blob(chunks,{type});
+    if(b.size)finished={blob:b,chapters:markers.slice(),duration:dur};
+    else{finished=null;$("lvDone").hidden=true;HOST.notify&&HOST.notify("No audio was captured. Record again for at least a second.","error")}
+    describe();
+  };
   if(recorder.state!=="inactive")recorder.stop();recState="idle";recButtons();pushState();
 }
 function recButtons(){$("lvRec").disabled=recState!=="idle";$("lvPause").disabled=recState==="idle";$("lvPause").textContent=recState==="paused"?"Resume":"Pause";$("lvStop").disabled=recState==="idle";$("lvMark").disabled=recState==="idle"}

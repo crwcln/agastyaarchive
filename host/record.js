@@ -127,9 +127,16 @@ const studio=Studio.create({
   hasAudio:()=>!!blob,
   getAudio:()=>blob,
   confirm:HOST.confirm,
-  onStart:()=>{clearAudio();$("hppub").disabled=true},
+  onStart:()=>{$("hppub").disabled=true},
   onRecState:liveCaptions,
-  onAudio:b=>{const keep=$("hpchapters").value;setAudio(b);$("hpchapters").value=keep;$("hppub").disabled=false;applyLiveCaptions(b)},
+  onAudio:b=>{
+    const same=b===blob,keep=$("hpchapters").value,keepTr=$("hptr").value,keepWords=transcriptWords;
+    setAudio(b);
+    $("hpchapters").value=keep;
+    if(same){$("hptr").value=keepTr;transcriptWords=keepWords}
+    $("hppub").disabled=false;
+    if(!same)applyLiveCaptions(b);
+  },
   onDiscard:clearAudio,
   onMessage:msg,
   onMarker:(t,n)=>{
@@ -242,6 +249,7 @@ const clockS=t=>Math.floor(t/60)+":"+String(Math.floor(t%60)).padStart(2,"0");
 })();
 let live=null,liveDone=null;
 function liveCaptions(state){ // runs the browser's recognizer next to the recording, so the transcript is ready the moment you stop
+  if(state==="cancel"){if(live){live.abort();live=null}liveDone=null;return}
   if(!Captions.supported||!$("hpautotr").checked||$("hptrmethod").value==="gemini")return;
   if(state==="start"){
     live=Captions.create({clock:()=>studio.recordTime(),onInterim:t=>trStatus(t?"Live captions: …"+t.slice(-90):"Live captions are listening…"),

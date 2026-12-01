@@ -179,8 +179,20 @@ function create(opts){
   }
   function stop(){if(!recording)return;acc=elapsed();if(rec.state!=="inactive")rec.stop()}
   function finish(){
-    const b=new Blob(chunks,{type:(rec&&rec.mimeType)||mime||"audio/webm"}),dur=acc;
+    const b=chunks.length?new Blob(chunks,{type:(rec&&rec.mimeType)||mime||"audio/webm"}):null,dur=acc;
     recording=false;paused=false;checking=false;closeMic();
+    if(!b||!b.size){
+      opts.onRecState&&opts.onRecState("cancel");
+      if(opts.getAudio&&opts.getAudio()){
+        showFile(opts.getAudio());
+        opts.onAudio&&opts.onAudio(opts.getAudio());
+        opts.onMessage&&opts.onMessage("No audio was captured. Your previous recording was kept.");
+      }else{
+        reset();
+        opts.onMessage&&opts.onMessage("No audio was captured. Record for at least a second and try again.");
+      }
+      return;
+    }
     mode="review";peaks=hist.slice();curDur=dur;
     opts.onRecState&&opts.onRecState("stop");
     opts.onAudio&&opts.onAudio(b);
